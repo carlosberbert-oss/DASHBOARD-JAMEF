@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Transportes - Data Intelligence</title>
+    
+    <!-- CSS Externo -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Font Awesome (ícones) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js (Gráficos) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Leaflet CSS (Mapa) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <!-- Barra Lateral -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fas fa-truck-fast"></i>
+            <h2>Transport Luuna</h2>
+        </div>
+        
+        <div class="filters">
+            <h3><i class="fas fa-filter"></i> Filtros</h3>
+            
+            <!-- APENAS UF ENTREGA -->
+            <div class="filter-group">
+                <label><i class="fas fa-map-marker-alt"></i> UF de Entrega</label>
+                <select id="ufFilter" multiple>
+                    <option value="">Todos Estados</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label><i class="fas fa-calendar-week"></i> Semana</label>
+                <select id="weekFilter" multiple>
+                    <option value="">Todas Semanas</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label><i class="fas fa-truck-loading"></i> Status JAMEF</label>
+                <select id="statusFilter" multiple>
+                    <option value="">Todos Status</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label><i class="fas fa-clock"></i> Status Entrega</label>
+                <select id="deliveryStatusFilter">
+                    <option value="">Todos</option>
+                    <option value="On time">On time</option>
+                    <option value="Late time">Late time</option>
+                </select>
+            </div>
+            
+            <div class="filter-buttons">
+                <button id="applyFilters" class="btn-primary">
+                    <i class="fas fa-play"></i> Aplicar Filtros
+                </button>
+                <button id="resetFilters" class="btn-secondary">
+                    <i class="fas fa-redo"></i> Limpar
+                </button>
+            </div>
+        </div>
+        
+        <div class="data-info">
+            <h4><i class="fas fa-database"></i> Informações</h4>
+            <p>API: Google Sheets</p>
+            <p id="lastUpdate">Última atualização: --/--/----</p>
+            <div id="dataStats">
+                <p><i class="fas fa-sync-alt fa-spin"></i> Carregando dados...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <div class="main-content">
+        <!-- Cabeçalho -->
+        <header class="header">
+            <h1><i class="fas fa-chart-line"></i> Dashboard de Performance de Entregas</h1>
+            <div class="header-controls">
+                <div id="activeFiltersIndicator" class="active-filters"></div>
+                <div class="date-range">
+                    <span id="currentDateRange">Período: Carregando...</span>
+                </div>
+                <button id="refreshData" class="btn-refresh">
+                    <i class="fas fa-sync-alt"></i> Atualizar Dados
+                </button>
+            </div>
+        </header>
+
+        <!-- KPIs Principais -->
+        <section class="kpi-section">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: #3498db;">
+                        <i class="fas fa-truck"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3>Total de Entregas</h3>
+                        <p id="kpiTotal">0</p>
+                        <span class="kpi-trend"><i class="fas fa-chart-line"></i> Total geral</span>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: #2ecc71;">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3>On Time Rate</h3>
+                        <p id="kpiOnTime">0%</p>
+                        <span class="kpi-trend"><i class="fas fa-arrow-up"></i> Taxa de pontualidade</span>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: #e74c3c;">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3>Atrasos</h3>
+                        <p id="kpiLate">0</p>
+                        <span class="kpi-trend"><i class="fas fa-exclamation-triangle"></i> Entregas atrasadas</span>
+                    </div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: #f39c12;">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3>Estados Atendidos</h3>
+                        <p id="kpiStates">0</p>
+                        <span class="kpi-trend"><i class="fas fa-map-marked"></i> UF's com entregas</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção de Gráficos e Mapa -->
+        <section class="charts-section">
+            <!-- Linha 1: Mapa e Pizza -->
+            <div class="chart-row">
+                <div class="chart-card large">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-map"></i> Mapa de Entregas por Estado</h3>
+                        <div class="map-legend">
+                            <span><div class="legend-color low"></div> 1-5 entregas</span>
+                            <span><div class="legend-color medium"></div> 6-15 entregas</span>
+                            <span><div class="legend-color high"></div> 16+ entregas</span>
+                        </div>
+                    </div>
+                    <div id="brazilMap"></div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-pie"></i> Distribuição por Status</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="statusPieChart"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <div id="pieChartLegend" class="chart-legend"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Linha 2: Gráficos de Barras -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-bar"></i> Top 10 Estados (Volume)</h3>
+                        <select id="topMetric">
+                            <option value="volume">Por Volume</option>
+                            <option value="atraso">Por Atrasos</option>
+                            <option value="ontime">Por On Time</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="topStatesChart"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <p>Estados com maior volume de entregas</p>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-percentage"></i> Taxa de Pontualidade por UF</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <p>Performance por estado (On Time Rate)</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Linha 3: Gráficos Empilhados com Valores nas Barras -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-file-invoice-dollar"></i> NF por Status</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="stackedNFChart"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <!-- Valores estão nas barras -->
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-truck-loading"></i> Entregas por UF</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="stackedUFChart"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <!-- Valores estão nas barras -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Linha 4: Tabela de Dados -->
+            <div class="chart-row">
+                <div class="chart-card full-width">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-table"></i> Dados Detalhados das Entregas</h3>
+                        <div class="table-controls">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="tableSearch" placeholder="Buscar por UF, NF, status...">
+                            </div>
+                            <span id="tableInfo">Mostrando 0 de 0 registros</span>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="dataTable">
+                            <thead>
+                                <tr>
+                                    <th>UF Entrega</th>
+                                    <th>Data Previsão</th>
+                                    <th>Data Realização</th>
+                                    <th>Status JAMEF</th>
+                                    <th>Nota Fiscal</th>
+                                    <th>Status</th>
+                                    <th>Semana</th>
+                                    <th>Tempo (dias)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dados serão inseridos via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <div class="pagination">
+                            <button id="prevPage" disabled><i class="fas fa-chevron-left"></i></button>
+                            <span id="pageInfo">Página 1 de 1</span>
+                            <button id="nextPage" disabled><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Rodapé -->
+        <footer class="footer">
+            <p>Dashboard de Transportes - Data Science & Analytics | Foco em Entregas</p>
+            <p class="timestamp"><i class="fas fa-clock"></i> Última análise: <span id="analysisTimestamp">--:--:--</span></p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
