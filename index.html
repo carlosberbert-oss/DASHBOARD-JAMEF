@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Entregas — Jamef</title>
+  <meta name="description" content="Dashboard de performance de entregas alimentado automaticamente pelo Google Sheets." />
+  <link rel="preconnect" href="https://docs.google.com" crossorigin />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <div class="viz-root">
+    <header class="app-header">
+      <div class="app-header__title">
+        <h1>Dashboard de Entregas</h1>
+        <p class="app-header__sub" id="dataSourceLabel">Fonte: Google Sheets — aba “Rastreamento”</p>
+      </div>
+      <div class="app-header__actions">
+        <span class="status-pill" id="updateStatus" title="Última atualização">—</span>
+        <button class="btn" id="refreshBtn" type="button" aria-label="Atualizar dados">
+          <span class="btn__icon" aria-hidden="true">⟳</span> Atualizar
+        </button>
+        <button class="btn btn--ghost" id="themeBtn" type="button" aria-label="Alternar tema">
+          <span aria-hidden="true">◑</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Filtros -->
+    <section class="filters" id="filters" aria-label="Filtros">
+      <label class="field">
+        <span class="field__label">Transportadora</span>
+        <select id="filterCarrier" class="select"><option value="">Todas</option></select>
+      </label>
+      <label class="field">
+        <span class="field__label">Região</span>
+        <select id="filterRegion" class="select"><option value="">Todas</option></select>
+      </label>
+      <label class="field">
+        <span class="field__label">Marketplace</span>
+        <select id="filterPos" class="select"><option value="">Todos</option></select>
+      </label>
+      <label class="field">
+        <span class="field__label">Semana</span>
+        <select id="filterWeek" class="select"><option value="">Todas</option></select>
+      </label>
+      <button class="btn btn--ghost btn--sm" id="clearFilters" type="button">Limpar filtros</button>
+    </section>
+
+    <!-- Banner de estado (erro/carregando) -->
+    <div id="banner" class="banner" hidden></div>
+
+    <!-- KPIs -->
+    <section class="kpi-grid" id="kpiGrid" aria-label="Indicadores">
+      <div class="kpi">
+        <span class="kpi__label">Total de pedidos</span>
+        <span class="kpi__value" id="kpiTotal">—</span>
+        <span class="kpi__hint" id="kpiTotalHint">registros classificados</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi__label">No prazo</span>
+        <span class="kpi__value kpi__value--good" id="kpiOnTime">—</span>
+        <span class="kpi__hint" id="kpiOnTimeHint">On Time</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi__label">Em atraso</span>
+        <span class="kpi__value kpi__value--bad" id="kpiLate">—</span>
+        <span class="kpi__hint" id="kpiLateHint">Late Time</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi__label">Média de atraso</span>
+        <span class="kpi__value" id="kpiAvgDelay">—</span>
+        <span class="kpi__hint">dias (pedidos atrasados)</span>
+      </div>
+    </section>
+
+    <!-- Gráficos -->
+    <main class="grid">
+      <section class="card card--span2">
+        <div class="card__head">
+          <h2>No prazo × Em atraso por semana</h2>
+          <span class="card__note">volume empilhado por semana</span>
+        </div>
+        <div class="chart-box chart-box--tall"><canvas id="chartWeek"></canvas></div>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2>Status geral</h2></div>
+        <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Performance por transportadora</h2>
+          <span class="card__note">no prazo × atraso</span>
+        </div>
+        <div class="chart-box"><canvas id="chartCarrier"></canvas></div>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2>Pedidos por região</h2></div>
+        <div class="chart-box"><canvas id="chartRegion"></canvas></div>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2>Pedidos por marketplace</h2></div>
+        <div class="chart-box"><canvas id="chartPos"></canvas></div>
+      </section>
+
+      <section class="card card--span2">
+        <div class="card__head">
+          <h2>Maiores atrasos</h2>
+          <span class="card__note">top 12 pedidos por dias de atraso</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="lateTable">
+            <thead>
+              <tr>
+                <th>NF</th><th>Transportadora</th><th>Marketplace</th>
+                <th>Região</th><th class="num">Dias</th><th>Status atual</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span id="footerInfo">Dados carregados diretamente do Google Sheets.</span>
+    </footer>
+  </div>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
